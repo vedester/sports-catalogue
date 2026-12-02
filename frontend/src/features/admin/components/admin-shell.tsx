@@ -1,4 +1,4 @@
-
+// frontend/src/features/admin/components/admin-shell.tsx
 "use client";
 
 import { useState } from "react";
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import ThemeToggle from "@/components/ui/theme-toggle";
+import AdminAccountMenu from "@/features/admin/components/account/admin-account-menu";
 
 const navigation = [
   {
@@ -200,8 +201,9 @@ export default function AdminShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
+            <AdminAccountMenu />
           </div>
         </header>
 

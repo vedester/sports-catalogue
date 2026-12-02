@@ -1,71 +1,137 @@
-// frontend/src/components/layout/site-header.tsx
-
+import Image from "next/image";
 import Link from "next/link";
 import { Menu } from "lucide-react";
+
 import ThemeToggle from "@/components/ui/theme-toggle";
+import { getApiImageUrl } from "@/lib/images";
+import type {
+  StorefrontLink,
+  StorefrontSettings,
+} from "@/features/store/types/storefront-settings";
 
-const navigation = [
-  { label: "Home", href: "/" },
-  { label: "Shop", href: "/products" },
-  { label: "Categories", href: "/categories" },
-  { label: "Featured", href: "/#featured" },
-];
+type SiteHeaderProps = {
+  settings: StorefrontSettings;
+};
 
-export default function SiteHeader() {
+function isSafeHref(href: string): boolean {
+  return (
+    (href.startsWith("/") && !href.startsWith("//")) ||
+    /^https:\/\/[^\s]+$/i.test(href)
+  );
+}
+
+function NavigationLink({
+  item,
+  mobile = false,
+}: {
+  item: StorefrontLink;
+  mobile?: boolean;
+}) {
+  if (!item.is_visible || !isSafeHref(item.href)) {
+    return null;
+  }
+
+  const external = /^https:\/\//i.test(item.href);
+
+  return (
+    <Link
+      href={item.href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      className={
+        mobile
+          ? "block rounded-lg px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-background hover:text-primary"
+          : "text-base font-medium text-muted transition-colors duration-200 hover:text-foreground"
+      }
+    >
+      {item.label}
+    </Link>
+  );
+}
+
+export default function SiteHeader({ settings }: SiteHeaderProps) {
+  const navigation = [...(settings.header_navigation || [])]
+    .filter((item) => item.is_visible && isSafeHref(item.href))
+    .sort((a, b) => a.sort_order - b.sort_order);
+
+  const logoUrl = settings.logo
+    ? getApiImageUrl(settings.logo)
+    : null;
+
+  const showAnnouncement =
+    settings.announcement_is_active &&
+    Boolean(settings.announcement_text.trim());
+
+  const showCta =
+    settings.header_cta_is_active &&
+    Boolean(settings.header_cta_label.trim()) &&
+    isSafeHref(settings.header_cta_url);
+
+  const ctaIsExternal = /^https:\/\//i.test(settings.header_cta_url);
+
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl">
-
-      {/* Announcement */}
-      <div className="bg-foreground px-4 py-2.5 text-center text-sm font-medium tracking-wide text-background">
-        Discover your next favourite sports essential.
-      </div>
+      {showAnnouncement && (
+        <div className="bg-foreground px-4 py-2.5 text-center text-sm font-medium tracking-wide text-background">
+          {settings.announcement_text}
+        </div>
+      )}
 
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
-
-        {/* Brand */}
         <Link
           href="/"
-          aria-label="Sports Catalogue home"
-          className="text-2xl font-black tracking-[-0.07em]"
+          aria-label={`${settings.store_name} home`}
+          className="flex min-w-0 items-center gap-3"
         >
-          SPORTS<span className="text-primary">.</span>
+          {logoUrl ? (
+            <Image
+              src={logoUrl}
+              alt={`${settings.store_name} logo`}
+              width={160}
+              height={52}
+              unoptimized
+              className="h-10 w-auto max-w-36 object-contain"
+            />
+          ) : (
+            <span className="truncate text-xl font-black tracking-[-0.05em] sm:text-2xl">
+              {settings.store_name}
+              <span className="text-primary">.</span>
+            </span>
+          )}
         </Link>
 
-        {/* Desktop navigation */}
         <nav
           aria-label="Main navigation"
           className="hidden items-center gap-9 md:flex"
         >
           {navigation.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="text-base font-medium text-muted transition-colors duration-200 hover:text-foreground"
-            >
-              {item.label}
-            </Link>
+            <NavigationLink
+              key={`${item.label}-${item.href}`}
+              item={item}
+            />
           ))}
         </nav>
 
-        {/* Actions */}
         <div className="flex items-center gap-3">
-
           <ThemeToggle />
 
-          <Link
-            href="/products"
-            className="hidden min-h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-all duration-200 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/20 sm:inline-flex"
-          >
-            Shop Now
-          </Link>
+          {showCta && (
+            <Link
+              href={settings.header_cta_url}
+              target={ctaIsExternal ? "_blank" : undefined}
+              rel={ctaIsExternal ? "noopener noreferrer" : undefined}
+              className="hidden min-h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-all duration-200 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/20 sm:inline-flex"
+            >
+              {settings.header_cta_label}
+            </Link>
+          )}
 
-          {/* Mobile navigation */}
           <details className="group relative md:hidden">
             <summary
               aria-label="Open navigation menu"
               className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-border bg-surface transition-colors hover:border-primary hover:text-primary [&::-webkit-details-marker]:hidden"
             >
-              <Menu size={19} strokeWidth={1.8} aria-hidden="true"/>
+              <Menu size={19} strokeWidth={1.8} aria-hidden="true" />
             </summary>
 
             <nav
@@ -73,24 +139,25 @@ export default function SiteHeader() {
               className="absolute right-0 top-14 w-64 rounded-xl border border-border bg-surface p-3 shadow-2xl"
             >
               {navigation.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="block rounded-lg px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-background hover:text-primary"
-                >
-                  {item.label}
-                </Link>
+                <NavigationLink
+                  key={`${item.label}-${item.href}`}
+                  item={item}
+                  mobile
+                />
               ))}
 
-              <Link
-                href="/products"
-                className="mt-2 block rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Shop Now
-              </Link>
+              {showCta && (
+                <Link
+                  href={settings.header_cta_url}
+                  target={ctaIsExternal ? "_blank" : undefined}
+                  rel={ctaIsExternal ? "noopener noreferrer" : undefined}
+                  className="mt-2 block rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  {settings.header_cta_label}
+                </Link>
+              )}
             </nav>
           </details>
-
         </div>
       </div>
     </header>

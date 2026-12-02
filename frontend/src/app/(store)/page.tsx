@@ -1,11 +1,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 
 
 import CategorySection from "@/features/categories/components/category-section";
 import FeaturedProducts from "@/features/products/components/featured-products";
+import CollectionSection from "@/features/collections/components/collection-section";
+
 
 export default function Home() {
   return (
@@ -82,9 +85,35 @@ export default function Home() {
             <div className="absolute -bottom-4 -right-2 -z-10 h-32 w-32 rounded-2xl bg-primary/15 sm:-right-4 sm:h-40 sm:w-40" />
           </div>
         </section>
-          <CategorySection />
+        <Suspense
+          fallback={
+            <section className="border-t border-border py-16 text-center">
+              <p className="text-sm text-muted">Loading collections...</p>
+            </section>
+          }
+        >
+          <CollectionSection />
+        </Suspense>
+          <Suspense
+            fallback={
+              <section className="border-t border-border bg-surface py-16 text-center">
+                <p className="text-sm text-muted">Loading categories...</p>
+              </section>
+            }
+          >
+            <CategorySection />
+          </Suspense>
 
-          <FeaturedProducts />
+          <Suspense
+            fallback={
+              <section className="border-t border-border py-16 text-center">
+                <p className="text-sm text-muted">Loading featured products...</p>
+              </section>
+            }
+          >
+            <FeaturedProducts />
+          </Suspense>
+
       </main>
         
       );

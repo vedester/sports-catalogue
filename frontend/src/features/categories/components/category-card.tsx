@@ -21,12 +21,13 @@ export default function CategoryCard({
     >
       <div className="relative aspect-[4/5] overflow-hidden">
         <Image
-          src={category.image}
-          alt={category.name}
-          fill
-          sizes="(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 33vw"
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-        />
+        src={category.image}
+        alt={category.name}
+        fill
+        unoptimized
+        sizes="(max-width: 768px) 100vw, 33vw"
+        className="object-cover transition-transform duration-500 group-hover:scale-105"
+      />
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
 

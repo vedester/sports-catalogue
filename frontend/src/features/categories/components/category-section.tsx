@@ -1,12 +1,13 @@
 // src/features/categories/components/category-section.tsx
-
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-import { categories } from "../data/categories";
+import { getCategories } from "../services/category-service";
 import CategoryCard from "./category-card";
 
-export default function CategorySection() {
+export default async function CategorySection() {
+  const categories = await getCategories();
+
   return (
     <section
       id="categories"
@@ -42,14 +43,20 @@ export default function CategorySection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
-          {categories.map((category) => (
-            <CategoryCard
-              key={category.slug}
-              category={category}
-            />
-          ))}
-        </div>
+        {categories.length > 0 ? (
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
+            {categories.map((category) => (
+              <CategoryCard
+                key={category.slug}
+                category={category}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="py-10 text-center text-sm text-muted">
+            No categories are available yet. Please check back later.
+          </p>
+        )}
       </div>
     </section>
   );

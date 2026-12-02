@@ -1,17 +1,21 @@
-
 import SiteHeader from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
+import { getStorefrontSettings } from "@/features/store/services/storefront-settings-service";
 
-export default function StoreLayout({
+export const instant = false;
+
+export default async function StoreLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getStorefrontSettings();
+
   return (
     <>
-      <SiteHeader />
+      <SiteHeader settings={settings} />
       {children}
-      <SiteFooter />
+      <SiteFooter settings={settings} />
     </>
   );
 }

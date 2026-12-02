@@ -1,60 +1,77 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
 import ProductCard from "./product-card";
-import { products } from "../data/products";
+import type { Product, ProductBrand } from "../types/product";
 
-const categories = [
-  "All",
-  "Sports Apparel",
-  "Sports Footwear",
-  "Sports Equipment",
-];
+type CatalogueCategory = {
+  name: string;
+  slug: string;
+};
+
+type ProductCatalogueProps = {
+  products: Product[];
+  categories: CatalogueCategory[];
+  brands: ProductBrand[];
+};
 
 type SortOption = "featured" | "price-asc" | "price-desc" | "name";
 
-export default function ProductCatalogue() {
+export default function ProductCatalogue({
+  products,
+  categories,
+  brands,
+}: ProductCatalogueProps) {
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState("all");
+  const [brand, setBrand] = useState("all");
   const [sort, setSort] = useState<SortOption>("featured");
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     const result = products.filter((product) => {
-      const matchesSearch =
-        product.name.toLowerCase().includes(query) ||
-        product.category.toLowerCase().includes(query);
+      const searchableText = [
+        product.name,
+        product.description,
+        product.category.name,
+        product.brand?.name ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
 
+      const matchesSearch = searchableText.includes(query);
       const matchesCategory =
-        category === "All" || product.category === category;
+        category === "all" || product.category.slug === category;
+      const matchesBrand =
+        brand === "all" || product.brand?.slug === brand;
 
-      return matchesSearch && matchesCategory;
+      return matchesSearch && matchesCategory && matchesBrand;
     });
 
-    return [...result].sort((a, b) => {
+    return [...result].sort((first, second) => {
       switch (sort) {
         case "price-asc":
-          return a.price - b.price;
+          return first.price - second.price;
         case "price-desc":
-          return b.price - a.price;
+          return second.price - first.price;
         case "name":
-          return a.name.localeCompare(b.name);
+          return first.name.localeCompare(second.name);
         default:
-          return Number(Boolean(b.featured)) -
-            Number(Boolean(a.featured));
+          return Number(second.featured) - Number(first.featured);
       }
     });
-  }, [search, category, sort]);
+  }, [products, search, category, brand, sort]);
 
-  const hasFilters = search.length > 0 || category !== "All";
+  const hasFilters =
+    search.trim().length > 0 || category !== "all" || brand !== "all";
 
   function clearFilters() {
     setSearch("");
-    setCategory("All");
+    setCategory("all");
+    setBrand("all");
     setSort("featured");
   }
 
@@ -76,8 +93,8 @@ export default function ProductCatalogue() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full lg:max-w-md">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <div className="relative">
             <Search
               size={19}
               aria-hidden="true"
@@ -88,11 +105,28 @@ export default function ProductCatalogue() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search products..."
+              placeholder="Search products, brands or categories..."
               aria-label="Search products"
               className="h-12 w-full rounded-lg border border-border bg-surface pl-11 pr-4 text-sm text-foreground outline-none transition-colors placeholder:text-muted-subtle focus:border-primary focus:ring-2 focus:ring-ring/20"
             />
           </div>
+
+          <label className="sr-only" htmlFor="product-brand">
+            Filter by brand
+          </label>
+          <select
+            id="product-brand"
+            value={brand}
+            onChange={(event) => setBrand(event.target.value)}
+            className="h-12 min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-primary sm:min-w-44"
+          >
+            <option value="all">All brands</option>
+            {brands.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
 
           <div className="flex items-center gap-3">
             <SlidersHorizontal
@@ -101,17 +135,16 @@ export default function ProductCatalogue() {
               className="shrink-0 text-muted"
             />
 
-            <label htmlFor="product-sort" className="sr-only">
+            <label className="sr-only" htmlFor="product-sort">
               Sort products
             </label>
-
             <select
               id="product-sort"
               value={sort}
               onChange={(event) =>
                 setSort(event.target.value as SortOption)
               }
-              className="h-12 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-primary sm:min-w-52"
+              className="h-12 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-primary sm:min-w-48"
             >
               <option value="featured">Featured</option>
               <option value="price-asc">Price: Low to high</option>
@@ -122,19 +155,32 @@ export default function ProductCatalogue() {
         </div>
 
         <div className="mt-7 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setCategory("all")}
+            aria-pressed={category === "all"}
+            className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+              category === "all"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-surface text-muted hover:border-primary hover:text-primary"
+            }`}
+          >
+            All categories
+          </button>
+
           {categories.map((item) => (
             <button
-              key={item}
+              key={item.slug}
               type="button"
-              onClick={() => setCategory(item)}
-              aria-pressed={category === item}
+              onClick={() => setCategory(item.slug)}
+              aria-pressed={category === item.slug}
               className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-                category === item
+                category === item.slug
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-surface text-muted hover:border-primary hover:text-primary"
               }`}
             >
-              {item}
+              {item.name}
             </button>
           ))}
         </div>
@@ -158,19 +204,17 @@ export default function ProductCatalogue() {
         </div>
 
         {filteredProducts.length > 0 ? (
-          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-2 sm:gap-x-5 lg:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         ) : (
           <div className="mt-8 rounded-xl border border-border bg-surface px-5 py-16 text-center">
-            <h2 className="text-lg font-semibold">
-              No products found
-            </h2>
+            <h2 className="text-lg font-semibold">No products found</h2>
 
             <p className="mt-2 text-sm text-muted">
-              Try another search term or change your category filter.
+              Try another search term or change your filters.
             </p>
 
             <button

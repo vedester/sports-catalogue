@@ -1,4 +1,3 @@
-// frontend/src/features/products/components/product-card.tsx
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -9,12 +8,14 @@ type ProductCardProps = {
   product: Product;
 };
 
+const currencyFormatter = new Intl.NumberFormat("en-KE", {
+  style: "currency",
+  currency: "KES",
+  maximumFractionDigits: 0,
+});
+
 export default function ProductCard({ product }: ProductCardProps) {
-  const formattedPrice = new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: "KES",
-    maximumFractionDigits: 0,
-  }).format(product.price);
+  const primaryImage = product.images[0];
 
   return (
     <article className="group min-w-0">
@@ -24,13 +25,20 @@ export default function ProductCard({ product }: ProductCardProps) {
         aria-label={`View ${product.name}`}
       >
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-surface">
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-          />
+          {primaryImage ? (
+            <Image
+              src={primaryImage.url}
+              alt={primaryImage.altText || product.name}
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center px-5 text-center text-sm text-muted">
+              Product image coming soon
+            </div>
+          )}
 
           {product.featured && (
             <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
@@ -45,15 +53,15 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         <div className="pt-4">
           <p className="text-xs font-medium uppercase tracking-wider text-muted">
-            {product.category}
+            {product.brand?.name ?? product.category.name}
           </p>
 
-          <h3 className="mt-2 text-sm font-semibold text-foreground transition-colors group-hover:text-primary sm:text-base">
+          <h2 className="mt-2 text-sm font-semibold text-foreground transition-colors group-hover:text-primary sm:text-base">
             {product.name}
-          </h3>
+          </h2>
 
           <p className="mt-2 text-sm font-bold text-foreground">
-            {formattedPrice}
+            {currencyFormatter.format(product.price)}
           </p>
         </div>
       </Link>

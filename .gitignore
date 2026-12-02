@@ -31,4 +31,11 @@ frontend/dist/
 
 # Operating system
 .DS_Store
-Thumbs.db
+Thumbs.db/.venv/
+
+# Django collected static files
+backend/staticfiles/
+
+# Python bytecode
+__pycache__/
+*.py[cod]

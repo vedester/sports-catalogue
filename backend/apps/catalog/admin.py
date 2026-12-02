@@ -19,14 +19,28 @@ class ProductAdmin(admin.ModelAdmin):
         'category',
         'brand',
         'price',
-        'available',
+        'is_featured',
         'is_published',
     )
 
-    list_filter = ('available', 'is_published')
+    list_filter = ('is_featured', 'is_published', 'category', 'brand')
+    search_fields = ('name', 'sku', 'description')
+    prepopulated_fields = {'slug': ('name',)}
 
     inlines = [ProductVariantInline, ProductImageInline]
 
 
-admin.site.register(Category)
-admin.site.register(Brand)
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('name',)
+    prepopulated_fields = {'slug': ('name',)}
+
+
+@admin.register(Brand)
+class BrandAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('name',)
+    prepopulated_fields = {'slug': ('name',)}

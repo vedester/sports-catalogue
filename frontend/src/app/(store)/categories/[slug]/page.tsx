@@ -1,35 +1,27 @@
-
-
+// frontend/src/app/%28store%29/categories/%5Bslug%5D/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import ProductCard from "@/features/products/components/product-card";
-import { products } from "@/features/products/data/products";
-import { categories } from "@/features/categories/data/categories";
+import { getProducts } from "@/features/products/services/product-service";
+import { getCategories } from "@/features/categories/services/category-service";
 
 type CategoryPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-  return categories.map((category) => ({
-    slug: category.slug,
-  }));
-}
-
 export async function generateMetadata({
   params,
 }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
-
+  const categories = await getCategories();
   const category = categories.find((item) => item.slug === slug);
 
   if (!category) {
-    return {
-      title: "Category Not Found",
-    };
+    return { title: "Category Not Found" };
   }
 
   return {
@@ -38,20 +30,45 @@ export async function generateMetadata({
   };
 }
 
-export default async function CategoryPage({
+function CategoryPageFallback() {
+  return (
+    <main>
+      <section className="py-12 sm:py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+          <div className="animate-pulse">
+            <div className="h-4 w-32 rounded bg-surface" />
+            <div className="mt-8 h-10 max-w-sm rounded bg-surface" />
+            <div className="mt-4 h-5 max-w-lg rounded bg-surface" />
+            <div className="mt-12 grid grid-cols-2 gap-5 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="aspect-[3/4] rounded-xl bg-surface"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+async function CategoryPageContent({
   params,
 }: CategoryPageProps) {
   const { slug } = await params;
+
+  const [categories, categoryProducts] = await Promise.all([
+    getCategories(),
+    getProducts({ category: slug }),
+  ]);
 
   const category = categories.find((item) => item.slug === slug);
 
   if (!category) {
     notFound();
   }
-
-  const categoryProducts = products.filter(
-    (product) => product.category === category.name,
-  );
 
   return (
     <main>
@@ -89,10 +106,7 @@ export default async function CategoryPage({
           {categoryProducts.length > 0 ? (
             <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:grid-cols-3 lg:gap-x-6 xl:grid-cols-4">
               {categoryProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                />
+                <ProductCard key={product.id} product={product} />
               ))}
             </div>
           ) : (
@@ -117,5 +131,15 @@ export default async function CategoryPage({
         </div>
       </section>
     </main>
+  );
+}
+
+export default function CategoryPage({
+  params,
+}: CategoryPageProps) {
+  return (
+    <Suspense fallback={<CategoryPageFallback />}>
+      <CategoryPageContent params={params} />
+    </Suspense>
   );
 }
