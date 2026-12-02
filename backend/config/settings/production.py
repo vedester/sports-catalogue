@@ -22,11 +22,11 @@ ALLOWED_HOSTS = [
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ["DB_NAME"],
-        "USER": os.environ["DB_USER"],
+        "NAME": os.environ["DB_NAME"].strip(),
+        "USER": os.environ["DB_USER"].strip(),
         "PASSWORD": os.environ["DB_PASSWORD"],
-        "HOST": os.environ["DB_HOST"],
-        "PORT": os.environ.get("DB_PORT", "5432"),
+        "HOST": os.environ["DB_HOST"].strip(),
+        "PORT": os.environ.get("DB_PORT", "5432").strip(),
         "CONN_MAX_AGE": 0,
     }
 }
